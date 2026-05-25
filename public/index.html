@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlyCheap — השוואת טיסות זולות</title>
+<style>
+  :root {
+    --bg-1: #0f172a;
+    --bg-2: #1e293b;
+    --accent: #38bdf8;
+    --accent-2: #fbbf24;
+    --accent-3: #f472b6;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --card: rgba(255, 255, 255, 0.06);
+    --card-border: rgba(255, 255, 255, 0.12);
+    --input-bg: rgba(15, 23, 42, 0.6);
+    --success: #22c55e;
+    --shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', 'Heebo', 'Assistant', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, var(--bg-1) 0%, #1e1b4b 50%, var(--bg-2) 100%);
+    color: var(--text);
+    min-height: 100vh;
+    direction: rtl;
+    overflow-x: hidden;
+  }
+
+  .bg-decoration {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .bg-decoration::before, .bg-decoration::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.4;
+  }
+  .bg-decoration::before {
+    width: 400px; height: 400px;
+    background: var(--accent);
+    top: -150px; right: -100px;
+    animation: float 20s ease-in-out infinite;
+  }
+  .bg-decoration::after {
+    width: 500px; height: 500px;
+    background: var(--accent-3);
+    bottom: -200px; left: -150px;
+    animation: float 25s ease-in-out infinite reverse;
+  }
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(50px, -30px) scale(1.1); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  header { text-align: center; margin-bottom: 40px; }
+
+  .logo {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo .plane {
+    display: inline-block;
+    font-size: 42px;
+    transform: rotate(-45deg);
+    -webkit-text-fill-color: var(--accent-2);
+  }
+  .tagline { font-size: 18px; color: var(--muted); margin: 0; }
+
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px 16px 0 0;
+    padding: 8px;
+    backdrop-filter: blur(10px);
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 14px 16px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .mode-tab:hover { color: var(--text); }
+  .mode-tab.active {
+    background: linear-gradient(135deg, var(--accent) 0%, #6366f1 100%);
+    color: white;
+    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.4);
+  }
+
+  .search-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-top: none;
+    border-radius: 0 0 16px 16px;
+    padding: 28px;
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .form-grid { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; }
+  .field label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .field input, .field select {
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    transition: all 0.2s;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+  }
+  .field input[type="date"] { color-scheme: dark; }
+
+  .flex-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 14px 16px;
+    background: var(--input-bg);
+    border-radius: 10px;
+    margin-bottom: 18px;
+    border: 1px solid var(--card-border);
+  }
+  .flex-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .flex-options input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 18px;
+    height: 18px;
+  }
+
+  .search-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent) 0%, #6366f1 50%, var(--accent-3) 100%);
+    background-size: 200% 200%;
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .search-btn:hover {
+    background-position: 100% 100%;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(99, 102, 241, 0.5);
+  }
+  .search-btn:active { transform: translateY(0); }
+
+  /* תוצאות - כפתורי מנועים */
+  .engines-result {
+    margin-top: 28px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 24px;
+    backdrop-filter: blur(10px);
+    display: none;
+  }
+  .engines-result.show { display: block; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .result-subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+
+  .engines-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  .engine-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px;
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    color: var(--text);
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .engine-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.1);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.2);
+  }
+  .engine-btn .engine-icon {
+    font-size: 22px;
+  }
+  .engine-btn .engine-name {
+    flex: 1;
+    margin: 0 10px;
+    text-align: right;
+  }
+  .engine-btn .engine-arrow {
+    color: var(--muted);
+    transition: transform 0.2s;
+  }
+  .engine-btn:hover .engine-arrow {
+    transform: translateX(-4px);
+    color: var(--accent);
+  }
+  .engine-btn.primary {
+    background: linear-gradient(135deg, rgba(56,189,248,0.2) 0%, rgba(99,102,241,0.2) 100%);
+    border-color: var(--accent);
+  }
+
+  /* כפתור "השווה הכל" */
+  .compare-all-btn {
+    width: 100%;
+    padding: 16px;
+    margin-top: 16px;
+    background: linear-gradient(135deg, var(--accent-2) 0%, #ef4444 100%);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 8px 24px rgba(251, 191, 36, 0.3);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .compare-all-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(251, 191, 36, 0.5);
+  }
+
+  .info-note {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: rgba(56, 189, 248, 0.08);
+    border-right: 3px solid var(--accent);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .info-note strong { color: var(--text); }
+
+  /* ===== פאנל מחירים מאוחד ===== */
+  .live-prices {
+    margin-top: 28px;
+    padding: 24px;
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.08) 0%, rgba(56, 189, 248, 0.08) 100%);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    display: none;
+  }
+  .live-prices.show { display: block; animation: fadeIn 0.5s ease; }
+
+  .live-prices-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .live-prices-title {
+    font-size: 20px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .live-badge {
+    background: var(--accent-2);
+    color: #1e293b;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .price-row {
+    display: grid;
+    grid-template-columns: 50px 1fr 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: rgba(15, 23, 42, 0.4);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+  }
+  .price-row:hover {
+    transform: translateX(-4px);
+    border-color: var(--accent);
+  }
+  .price-row.cheapest {
+    background: linear-gradient(90deg, rgba(34,197,94,0.18) 0%, rgba(15,23,42,0.4) 100%);
+    border-color: var(--success);
+    border-width: 2px;
+  }
+  .price-row .icon { font-size: 28px; text-align: center; }
+  .price-row .name { font-size: 16px; font-weight: 700; }
+  .price-row .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .price-row .price {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+    text-align: left;
+  }
+  .price-row.cheapest .price { color: var(--success); }
+  .price-row .book-btn {
+    background: linear-gradient(135deg, var(--accent) 0%, #6366f1 100%);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    text-decoration: none;
+    transition: transform 0.2s;
+    white-space: nowrap;
+  }
+  .price-row .book-btn:hover { transform: scale(1.05); }
+  .cheapest-badge {
+    display: inline-block;
+    background: var(--success);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 8px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .estimate-disclaimer {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: rgba(251, 191, 36, 0.08);
+    border-right: 3px solid var(--accent-2);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .estimate-disclaimer strong { color: var(--accent-2); }
+
+  @media (max-width: 640px) {
+    .price-row {
+      grid-template-columns: 40px 1fr;
+      grid-template-rows: auto auto auto;
+      gap: 4px 12px;
+    }
+    .price-row .icon { grid-row: 1 / 3; }
+    .price-row .price { grid-column: 2; grid-row: 2; text-align: right; }
+    .price-row .book-btn { grid-column: 1 / -1; grid-row: 3; margin-top: 8px; }
+  }
+
+  .destinations-section { margin-top: 50px; }
+  .section-title {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .section-subtitle {
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .dest-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .dest-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    backdrop-filter: blur(10px);
+    text-align: right;
+    position: relative;
+    overflow: hidden;
+  }
+  .dest-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 0%, rgba(56, 189, 248, 0.1) 100%);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .dest-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.2);
+  }
+  .dest-card:hover::before { opacity: 1; }
+
+  .dest-flag { font-size: 36px; margin-bottom: 8px; position: relative; }
+  .dest-name { font-size: 18px; font-weight: 700; margin-bottom: 4px; position: relative; }
+  .dest-country { font-size: 13px; color: var(--muted); position: relative; }
+  .dest-from {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--accent-2);
+    font-weight: 600;
+    position: relative;
+  }
+
+  .features {
+    margin-top: 50px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+  }
+  .feature {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 22px;
+    backdrop-filter: blur(10px);
+  }
+  .feature-icon { font-size: 32px; margin-bottom: 10px; }
+  .feature h3 { margin: 0 0 6px; font-size: 17px; }
+  .feature p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  footer {
+    margin-top: 60px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 20px;
+  }
+
+  .hidden { display: none !important; }
+
+  .anywhere-banner {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.15) 0%, rgba(244, 114, 182, 0.15) 100%);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 14px;
+    font-size: 14px;
+    color: var(--accent-2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .iata-pill {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent);
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0 4px;
+    font-family: 'SF Mono', Monaco, monospace;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .live-badge.estimate {
+    background: var(--accent-2);
+    color: #1e293b;
+  }
+
+  /* ===== Language Switcher ===== */
+  .lang-switcher {
+    position: fixed;
+    top: 20px;
+    inset-inline-end: 20px;
+    z-index: 100;
+    display: flex;
+    gap: 4px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 4px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+  .lang-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lang-btn:hover { color: var(--text); }
+  .lang-btn.active {
+    background: linear-gradient(135deg, var(--accent) 0%, #6366f1 100%);
+    color: white;
+  }
+  .lang-btn .flag { font-size: 16px; }
+
+  /* תיקוני LTR/RTL */
+  html[dir="ltr"] .dest-card { text-align: left; }
+  html[dir="ltr"] .price-row .price { text-align: right; }
+  html[dir="ltr"] .estimate-disclaimer { border-right: none; border-left: 3px solid var(--accent-2); }
+  html[dir="ltr"] .info-note { border-right: none; border-left: 3px solid var(--accent); }
+  html[dir="ltr"] .price-row:hover { transform: translateX(4px); }
+  html[dir="ltr"] .engine-btn:hover .engine-arrow { transform: translateX(4px); }
+  html[dir="ltr"] .engine-btn .engine-arrow::before { content: '→'; }
+  html[dir="ltr"] .engine-btn .engine-arrow { font-size: 0; }
+  html[dir="ltr"] .engine-btn .engine-arrow::before { font-size: 14px; color: var(--muted); }
+  html[dir="ltr"] .cheapest-badge { margin-left: 0; margin-right: 6px; }
+</style>
+</head>
+<body>
+  <div class="bg-decoration"></div>
+
+  <!-- ===== מחליף שפות ===== -->
+  <div class="lang-switcher" id="langSwitcher">
+    <button class="lang-btn active" data-lang="he"><span class="flag">🇮🇱</span><span>עברית</span></button>
+    <button class="lang-btn" data-lang="ru"><span class="flag">🇷🇺</span><span>Русский</span></button>
+  </div>
+
+  <div class="container">
+    <header>
+      <h1 class="logo">
+        <span class="plane">✈</span>
+        FlyCheap
+      </h1>
+      <p class="tagline" data-i18n="tagline">השווה מחירי טיסות בין כל המנועים בלחיצה אחת</p>
+    </header>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" data-mode="search" data-i18n="modeSearch">🔍 חיפוש רגיל</button>
+      <button class="mode-tab" data-mode="anywhere" data-i18n="modeAnywhere">🌍 לאן שזול</button>
+    </div>
+
+    <div class="search-card">
+
+      <div id="anywhereBanner" class="anywhere-banner hidden" data-i18n="anywhereBanner">
+        🌟 מצב "לאן שזול" — הזן עיר מוצא ותאריכים, וגלה את היעדים הזולים ביותר בעולם
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="from" data-i18n="fromLabel">מאיפה</label>
+          <input type="text" id="from" data-i18n-placeholder="fromPlaceholder" placeholder="לדוגמה: תל אביב" value="תל אביב" list="cities" />
+        </div>
+        <div class="field" id="toField">
+          <label for="to" data-i18n="toLabel">לאן</label>
+          <input type="text" id="to" data-i18n-placeholder="toPlaceholder" placeholder="לדוגמה: ברצלונה" list="cities" />
+        </div>
+        <div class="field">
+          <label for="departure" data-i18n="departureLabel">תאריך יציאה</label>
+          <input type="date" id="departure" />
+        </div>
+        <div class="field" id="returnField">
+          <label for="return" data-i18n="returnLabel">תאריך חזרה</label>
+          <input type="date" id="return" />
+        </div>
+      </div>
+
+      <datalist id="cities">
+        <option value="תל אביב"><option value="לונדון"><option value="פריז">
+        <option value="ניו יורק"><option value="ברצלונה"><option value="אמסטרדם">
+        <option value="רומא"><option value="פראג"><option value="ברלין">
+        <option value="מילאנו"><option value="ויאנה"><option value="בודפשט">
+        <option value="לרנקה"><option value="אתונה"><option value="דובאי">
+        <option value="בנגקוק"><option value="טוקיו"><option value="ניס">
+        <option value="מדריד"><option value="ליסבון"><option value="איסטנבול">
+      </datalist>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="passengers" data-i18n="passengersLabel">נוסעים</label>
+          <select id="passengers"></select>
+        </div>
+        <div class="field">
+          <label for="cabin" data-i18n="cabinLabel">מחלקה</label>
+          <select id="cabin">
+            <option value="economy" selected data-i18n="cabinEconomy">תיירים</option>
+            <option value="premium" data-i18n="cabinPremium">תיירים פרימיום</option>
+            <option value="business" data-i18n="cabinBusiness">עסקים</option>
+            <option value="first" data-i18n="cabinFirst">ראשונה</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="stops" data-i18n="stopsLabel">עצירות</label>
+          <select id="stops">
+            <option value="any" data-i18n="stopsAny">ללא העדפה</option>
+            <option value="0" data-i18n="stopsDirect">ישיר בלבד</option>
+            <option value="1" data-i18n="stopsOne">עד עצירה אחת</option>
+            <option value="2" data-i18n="stopsTwo">עד 2 עצירות</option>
+          </select>
+        </div>
+        <div class="field" id="tripTypeField">
+          <label for="tripType" data-i18n="tripTypeLabel">סוג טיסה</label>
+          <select id="tripType">
+            <option value="round" selected data-i18n="tripRound">הלוך-חזור</option>
+            <option value="oneway" data-i18n="tripOneway">כיוון אחד</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="search-btn" id="searchBtn">
+        <span>🚀</span>
+        <span id="searchBtnText" data-i18n="searchBtnText">מצא את הטיסה הזולה ביותר</span>
+      </button>
+
+      <!-- פאנל מחירים מאוחד (מ-Backend) -->
+      <div id="livePrices" class="live-prices">
+        <div class="live-prices-header">
+          <div class="live-prices-title">
+            <span>💰</span>
+            <span data-i18n="priceComparisonTitle">השוואת מחירים מאוחדת</span>
+            <span class="live-badge" id="liveBadge" data-i18n="smartEstimate">אומדן חכם</span>
+          </div>
+        </div>
+        <div id="livePricesContent"></div>
+      </div>
+
+      <!-- אזור התוצאות - כפתורים למנועים -->
+      <div id="enginesResult" class="engines-result">
+        <div class="result-title" data-i18n="enginesPrompt">🎯 לחץ על מנוע חיפוש שיציג את הטיסות:</div>
+        <div class="result-subtitle" id="resultSubtitle"></div>
+        <div class="engines-grid" id="enginesGrid"></div>
+      </div>
+    </div>
+
+    <section class="destinations-section">
+      <h2 class="section-title" data-i18n="popularTitle">🏖️ יעדים פופולריים מישראל</h2>
+      <p class="section-subtitle" data-i18n="popularSubtitle">לחץ על יעד כדי להזין אותו בטופס</p>
+      <div class="dest-grid" id="destGrid"></div>
+    </section>
+
+    <section class="features">
+      <div class="feature">
+        <div class="feature-icon">⚡</div>
+        <h3 data-i18n="feature1Title">השוואה אוטומטית של 5 מנועים</h3>
+        <p data-i18n="feature1Desc">בלחיצה אחת: Kayak, Skyscanner, Momondo, Expedia ו-Trip.com נפתחים יחד. אתה רואה מי הכי זול תוך 5 שניות</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🌍</div>
+        <h3 data-i18n="feature2Title">חיפוש "לאן שזול"</h3>
+        <p data-i18n="feature2Desc">אין יעד? מנועי החיפוש יציעו לאן הכי משתלם לטוס מהעיר שלכם</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">💎</div>
+        <h3 data-i18n="feature3Title">בלי עמלות נסתרות</h3>
+        <p data-i18n="feature3Desc">הקישורים פותחים את אתרי החיפוש ישירות — בלי תוספות מתווכים</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">🎯</div>
+        <h3 data-i18n="feature4Title">פשוט ומהיר</h3>
+        <p data-i18n="feature4Desc">הקלידו פעם אחת, וקבלו 5 קישורי השוואה מוכנים. עובד בנייד ובמחשב, בלי הרשמה</p>
+      </div>
+    </section>
+
+    <footer data-i18n="footerText">
+      💡 טיפ: הזן תאריכים שונים בכמה ימים כדי למצוא את המחיר הכי זול<br/>
+      המחירים מסופקים ע"י מנועי החיפוש החיצוניים (Kayak, Skyscanner, Momondo, Expedia, Trip.com)
+    </footer>
+  </div>
+
+<script>
+  // ===== מערכת i18n (עברית + רוסית) =====
+  const I18N = {
+    he: {
+      tagline: 'השווה מחירי טיסות בין כל המנועים בלחיצה אחת',
+      modeSearch: '🔍 חיפוש רגיל',
+      modeAnywhere: '🌍 לאן שזול',
+      anywhereBanner: '🌟 מצב "לאן שזול" — הזן עיר מוצא ותאריכים, וגלה את היעדים הזולים ביותר בעולם',
+      fromLabel: 'מאיפה',
+      toLabel: 'לאן',
+      fromPlaceholder: 'לדוגמה: תל אביב',
+      toPlaceholder: 'לדוגמה: ברצלונה',
+      departureLabel: 'תאריך יציאה',
+      returnLabel: 'תאריך חזרה',
+      passengersLabel: 'נוסעים',
+      passenger1: '1 נוסע',
+      passengersMany: ' נוסעים',
+      cabinLabel: 'מחלקה',
+      cabinEconomy: 'תיירים',
+      cabinPremium: 'תיירים פרימיום',
+      cabinBusiness: 'עסקים',
+      cabinFirst: 'ראשונה',
+      stopsLabel: 'עצירות',
+      stopsAny: 'ללא העדפה',
+      stopsDirect: 'ישיר בלבד',
+      stopsOne: 'עד עצירה אחת',
+      stopsTwo: 'עד 2 עצירות',
+      tripTypeLabel: 'סוג טיסה',
+      tripRound: 'הלוך-חזור',
+      tripOneway: 'כיוון אחד',
+      searchBtnText: 'מצא את הטיסה הזולה ביותר',
+      searchBtnAnywhere: 'מצא יעדים זולים מהעיר שלי',
+      priceComparisonTitle: 'השוואת מחירים מאוחדת',
+      smartEstimate: 'אומדן חכם',
+      noteLabel: '💡 שים לב:',
+      estimateNote: 'אלו אומדנים מבוססי נתוני שוק מהשנה האחרונה, מותאמים לפי עונה, מחלקה ויעד. למחירים חיים אמיתיים — הפעל את גרסת ה-Backend (קובץ flycheap-app בתיקייה).',
+      enginesPrompt: '🎯 לחץ על מנוע חיפוש שיציג את הטיסות:',
+      popularTitle: '🏖️ יעדים פופולריים מישראל',
+      popularSubtitle: 'לחץ על יעד כדי להזין אותו בטופס',
+      feature1Title: 'השוואה אוטומטית של 5 מנועים',
+      feature1Desc: 'בלחיצה אחת: Kayak, Skyscanner, Momondo, Expedia ו-Trip.com נפתחים יחד. אתה רואה מי הכי זול תוך 5 שניות',
+      feature2Title: 'חיפוש "לאן שזול"',
+      feature2Desc: 'אין יעד? מנועי החיפוש יציעו לאן הכי משתלם לטוס מהעיר שלכם',
+      feature3Title: 'בלי עמלות נסתרות',
+      feature3Desc: 'הקישורים פותחים את אתרי החיפוש ישירות — בלי תוספות מתווכים',
+      feature4Title: 'פשוט ומהיר',
+      feature4Desc: 'הקלידו פעם אחת, וקבלו 5 קישורי השוואה מוכנים. עובד בנייד ובמחשב, בלי הרשמה',
+      footerText: '💡 טיפ: הזן תאריכים שונים בכמה ימים כדי למצוא את המחיר הכי זול<br/>המחירים מסופקים ע"י מנועי החיפוש החיצוניים (Kayak, Skyscanner, Momondo, Expedia, Trip.com)',
+      anyDestination: 'כל יעד',
+      passengersWord: 'נוסעים',
+      cheapestBadge: 'הכי זול',
+      direct: 'ישיר',
+      transfers: 'עצירות',
+      bookBtn: 'להזמנה',
+      bookArrow: '←',
+      noResults: 'לא נמצאו תוצאות',
+      manualNote: '<strong>💡 רוצה לבדוק ידנית?</strong> לחץ על מנוע ספציפי כדי לפתוח אותו עם כל הפרטים ממולאים. כך תוכל לוודא את האומדן ולבחור את הטיסה המתאימה.',
+      alertNoOrigin: 'אנא הזן עיר מוצא תקינה (לדוגמה: תל אביב או TLV)',
+      alertNoDeparture: 'אנא בחר תאריך יציאה',
+      alertNoDest: 'אנא הזן יעד תקין',
+      durationH: 'ש',
+      durationM: 'ד',
+      kayakDesc: 'מנוע ההשוואה הפופולרי',
+      skyscannerDesc: 'מנוע גלובלי',
+      momondoDesc: 'מציאות מסביב לעולם',
+      expediaDesc: 'אגרגטור אמריקאי',
+      tripcomDesc: 'חזק בטיסות לאסיה',
+      fromPrefix: 'החל מ ',
+      liveBadgeReal: 'LIVE • אמיתי',
+      liveBadgeEstimate: 'אומדן',
+      loadingPrices: 'בודק מחירים מ-5 מנועי חיפוש...',
+      serverError: 'שגיאה',
+      serverNotRunning: 'השרת לא פועל? הפעל: node server.js'
+    },
+    ru: {
+      tagline: 'Сравните цены на авиабилеты от всех поисковиков одним кликом',
+      modeSearch: '🔍 Обычный поиск',
+      modeAnywhere: '🌍 Куда дешевле',
+      anywhereBanner: '🌟 Режим "Куда дешевле" — введите город вылета и даты, и узнайте, куда сейчас самые дешёвые билеты',
+      fromLabel: 'Откуда',
+      toLabel: 'Куда',
+      fromPlaceholder: 'Например: Тель-Авив',
+      toPlaceholder: 'Например: Барселона',
+      departureLabel: 'Дата вылета',
+      returnLabel: 'Дата возврата',
+      passengersLabel: 'Пассажиры',
+      passenger1: '1 пассажир',
+      passengersMany: ' пассажира',
+      cabinLabel: 'Класс',
+      cabinEconomy: 'Эконом',
+      cabinPremium: 'Премиум-эконом',
+      cabinBusiness: 'Бизнес',
+      cabinFirst: 'Первый',
+      stopsLabel: 'Пересадки',
+      stopsAny: 'Не важно',
+      stopsDirect: 'Только прямые',
+      stopsOne: 'До 1 пересадки',
+      stopsTwo: 'До 2 пересадок',
+      tripTypeLabel: 'Тип поездки',
+      tripRound: 'Туда-обратно',
+      tripOneway: 'В одну сторону',
+      searchBtnText: 'Найти самый дешёвый билет',
+      searchBtnAnywhere: 'Найти дешёвые направления',
+      priceComparisonTitle: 'Сравнение цен',
+      smartEstimate: 'Умная оценка',
+      noteLabel: '💡 Обратите внимание:',
+      estimateNote: 'Это оценки на основе рыночных данных за последний год с поправками на сезон, класс и направление. Для актуальных живых цен — запустите backend-версию (папка flycheap-app).',
+      enginesPrompt: '🎯 Нажмите на поисковик, чтобы открыть рейсы:',
+      popularTitle: '🏖️ Популярные направления из Израиля',
+      popularSubtitle: 'Нажмите на направление, чтобы подставить в форму',
+      feature1Title: 'Сравнение по 5 поисковикам',
+      feature1Desc: 'Kayak, Skyscanner, Momondo, Expedia и Trip.com — все цены в одном окне, без открытия пяти вкладок',
+      feature2Title: 'Поиск "Куда дешевле"',
+      feature2Desc: 'Нет конкретного направления? Поисковики подскажут, куда сейчас выгоднее всего лететь',
+      feature3Title: 'Без скрытых комиссий',
+      feature3Desc: 'Ссылки ведут напрямую к поисковикам — никаких посредников и наценок',
+      feature4Title: 'Просто и быстро',
+      feature4Desc: 'Введите данные один раз и получите 5 готовых сравнительных ссылок. Работает на телефоне и компьютере, без регистрации',
+      footerText: '💡 Совет: попробуйте разные даты в пределах нескольких дней, чтобы найти самую низкую цену<br/>Цены предоставлены внешними поисковиками (Kayak, Skyscanner, Momondo, Expedia, Trip.com)',
+      anyDestination: 'Любое направление',
+      passengersWord: 'пассажиров',
+      cheapestBadge: 'Самый дешёвый',
+      direct: 'Прямой',
+      transfers: 'пересадки',
+      bookBtn: 'Забронировать',
+      bookArrow: '→',
+      noResults: 'Результатов не найдено',
+      manualNote: '<strong>💡 Хотите проверить вручную?</strong> Нажмите на конкретный поисковик, чтобы открыть его со всеми введёнными данными — так можно перепроверить оценку и выбрать рейс.',
+      alertNoOrigin: 'Пожалуйста, введите корректный город вылета (например: Тель-Авив или TLV)',
+      alertNoDeparture: 'Пожалуйста, выберите дату вылета',
+      alertNoDest: 'Пожалуйста, введите корректное направление',
+      durationH: 'ч',
+      durationM: 'м',
+      kayakDesc: 'Популярный поисковик',
+      skyscannerDesc: 'Глобальный поисковик',
+      momondoDesc: 'Лучшие предложения',
+      expediaDesc: 'Американский агрегатор',
+      tripcomDesc: 'Сильный для Азии',
+      fromPrefix: 'от ',
+      liveBadgeReal: 'LIVE • реальные',
+      liveBadgeEstimate: 'Оценка',
+      loadingPrices: 'Проверяем цены в 5 поисковиках...',
+      serverError: 'Ошибка',
+      serverNotRunning: 'Сервер не запущен? Запустите: node server.js'
+    }
+  };
+
+  let currentLang = localStorage.getItem('flycheap_lang') || 'he';
+
+  function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || (I18N.he[key]) || key;
+  }
+
+  function applyTranslations() {
+    // קביעת כיוון
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'he' ? 'rtl' : 'ltr';
+
+    // טקסטים רגילים
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      const val = t(key);
+      // אם הטקסט מכיל HTML (כמו <br/> או <strong>), נשתמש ב-innerHTML
+      if (val.includes('<')) el.innerHTML = val;
+      else el.textContent = val;
+    });
+
+    // Placeholders
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      el.placeholder = t(key);
+    });
+
+    // נוסעים (אפשרויות דינמיות)
+    rebuildPassengers();
+
+    // יעדים פופולריים (אם כבר טוענו)
+    if (typeof renderDestinations === 'function') renderDestinations();
+
+    // עדכון טקסט כפתור החיפוש לפי המצב
+    if (typeof updateMode === 'function') updateMode();
+
+    // אם פתוח פאנל מחירים - לרענן את התרגום שלו
+    const livePanel = document.getElementById('livePrices');
+    if (livePanel && livePanel.classList.contains('show')) {
+      // ה-content הופק דינמית - נציג אותו מחדש בפעם הבאה שלוחצים חיפוש
+    }
+  }
+
+  function rebuildPassengers() {
+    const sel = document.getElementById('passengers');
+    if (!sel) return;
+    const prev = sel.value || '2';
+    sel.innerHTML = '';
+    for (let i = 1; i <= 6; i++) {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = i === 1 ? t('passenger1') : (i + t('passengersMany'));
+      if (String(i) === prev) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+
+  function setLanguage(lang) {
+    currentLang = lang;
+    localStorage.setItem('flycheap_lang', lang);
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.lang === lang);
+    });
+    // עדכון placeholder + value של שדה "מאיפה" אם הוא ברירת מחדל
+    const fromInput = document.getElementById('from');
+    if (fromInput && (fromInput.value === 'תל אביב' || fromInput.value === 'Тель-Авив')) {
+      fromInput.value = lang === 'he' ? 'תל אביב' : 'Тель-Авив';
+    }
+    applyTranslations();
+  }
+
+  // התחברות לכפתורי שפה
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+    });
+    // טעינה ראשונית
+    setLanguage(currentLang);
+  });
+
+  // ===== מפת קודי IATA לערים (עברית + רוסית + אנגלית) =====
+  const cityToIATA = {
+    'תל אביב': 'TLV', 'tel aviv': 'TLV', 'tlv': 'TLV', 'тель-авив': 'TLV', 'тельавив': 'TLV',
+    'לונדון': 'LON', 'london': 'LON', 'лондон': 'LON',
+    'פריז': 'PAR', 'paris': 'PAR', 'париж': 'PAR',
+    'ניו יורק': 'NYC', 'new york': 'NYC', 'нью-йорк': 'NYC', 'ньюйорк': 'NYC',
+    'ברצלונה': 'BCN', 'barcelona': 'BCN', 'барселона': 'BCN',
+    'אמסטרדם': 'AMS', 'amsterdam': 'AMS', 'амстердам': 'AMS',
+    'רומא': 'ROM', 'rome': 'ROM', 'рим': 'ROM',
+    'פראג': 'PRG', 'prague': 'PRG', 'прага': 'PRG',
+    'ברלין': 'BER', 'berlin': 'BER', 'берлин': 'BER',
+    'מילאנו': 'MIL', 'milan': 'MIL', 'милан': 'MIL',
+    'ויאנה': 'VIE', 'vienna': 'VIE', 'вена': 'VIE',
+    'בודפשט': 'BUD', 'budapest': 'BUD', 'будапешт': 'BUD',
+    'לרנקה': 'LCA', 'larnaca': 'LCA', 'קפריסין': 'LCA', 'ларнака': 'LCA', 'кипр': 'LCA',
+    'אתונה': 'ATH', 'athens': 'ATH', 'афины': 'ATH',
+    'דובאי': 'DXB', 'dubai': 'DXB', 'дубай': 'DXB',
+    'בנגקוק': 'BKK', 'bangkok': 'BKK', 'бангкок': 'BKK',
+    'טוקיו': 'TYO', 'tokyo': 'TYO', 'токио': 'TYO',
+    'ניס': 'NCE', 'nice': 'NCE', 'ницца': 'NCE',
+    'מדריד': 'MAD', 'madrid': 'MAD', 'мадрид': 'MAD',
+    'ליסבון': 'LIS', 'lisbon': 'LIS', 'лиссабон': 'LIS',
+    'איסטנבול': 'IST', 'istanbul': 'IST', 'стамбул': 'IST',
+    'מוסקבה': 'MOW', 'moscow': 'MOW', 'москва': 'MOW',
+    'הונג קונג': 'HKG', 'hong kong': 'HKG', 'гонконг': 'HKG',
+    'סינגפור': 'SIN', 'singapore': 'SIN', 'сингапур': 'SIN',
+    "בייג'ינג": 'BJS', 'beijing': 'BJS', 'пекин': 'BJS',
+    'מומבאי': 'BOM', 'mumbai': 'BOM', 'мумбаи': 'BOM',
+    'באלי': 'DPS', 'bali': 'DPS', 'бали': 'DPS',
+    'מקסיקו סיטי': 'MEX', 'mexico city': 'MEX', 'мехико': 'MEX',
+    "לוס אנג'לס": 'LAX', 'los angeles': 'LAX', 'лос-анджелес': 'LAX', 'лосанджелес': 'LAX',
+    'מיאמי': 'MIA', 'miami': 'MIA', 'майами': 'MIA',
+    'טורונטו': 'YTO', 'toronto': 'YTO', 'торонто': 'YTO',
+    'בואנוס איירס': 'BUE', 'buenos aires': 'BUE', 'буэнос-айрес': 'BUE',
+    "ריו דה ז'נירו": 'RIO', 'rio de janeiro': 'RIO', 'рио-де-жанейро': 'RIO',
+    'קייפטאון': 'CPT', 'cape town': 'CPT', 'кейптаун': 'CPT',
+    'סידני': 'SYD', 'sydney': 'SYD', 'сидней': 'SYD',
+    'איביזה': 'IBZ', 'ibiza': 'IBZ', 'ибица': 'IBZ',
+    'פאלמה': 'PMI', 'palma': 'PMI', 'пальма': 'PMI',
+    'מיקונוס': 'JMK', 'mykonos': 'JMK', 'миконос': 'JMK',
+    'סנטוריני': 'JTR', 'santorini': 'JTR', 'санторини': 'JTR',
+    'רודוס': 'RHO', 'rhodes': 'RHO', 'родос': 'RHO',
+    'קורפו': 'CFU', 'corfu': 'CFU', 'корфу': 'CFU',
+    'באקו': 'GYD', 'baku': 'GYD', 'баку': 'GYD',
+    'טביליסי': 'TBS', 'tbilisi': 'TBS', 'тбилиси': 'TBS',
+    'בטומי': 'BUS', 'batumi': 'BUS', 'батуми': 'BUS',
+    'ירוואן': 'EVN', 'yerevan': 'EVN', 'ереван': 'EVN',
+    'דלהי': 'DEL', 'delhi': 'DEL', 'дели': 'DEL',
+    'גואה': 'GOI', 'goa': 'GOI', 'гоа': 'GOI',
+    'פוקט': 'HKT', 'phuket': 'HKT', 'пхукет': 'HKT',
+    'קואלה לומפור': 'KUL', 'kuala lumpur': 'KUL', 'куала-лумпур': 'KUL',
+    'הו צ\'י מין': 'SGN', 'ho chi minh': 'SGN', 'хошимин': 'SGN'
+  };
+
+  function cityToCode(city) {
+    if (!city) return '';
+    const c = city.trim().toLowerCase();
+    if (cityToIATA[c]) return cityToIATA[c];
+    if (cityToIATA[city.trim()]) return cityToIATA[city.trim()];
+    if (/^[A-Z]{3}$/.test(city.trim().toUpperCase())) return city.trim().toUpperCase();
+    return null; // לא מצאנו - מחזיר null
+  }
+
+  // ===== יעדים פופולריים (דו-לשוניים) =====
+  const popularDestinations = [
+    { he: { name: 'ברצלונה', country: 'ספרד' },          ru: { name: 'Барселона',    country: 'Испания' },        flag: '🇪🇸', code: 'BCN', from: '~250€' },
+    { he: { name: 'לרנקה',   country: 'קפריסין' },       ru: { name: 'Ларнака',      country: 'Кипр' },           flag: '🇨🇾', code: 'LCA', from: '~100€' },
+    { he: { name: 'אתונה',   country: 'יוון' },           ru: { name: 'Афины',         country: 'Греция' },         flag: '🇬🇷', code: 'ATH', from: '~150€' },
+    { he: { name: 'פראג',    country: 'צ׳כיה' },          ru: { name: 'Прага',         country: 'Чехия' },          flag: '🇨🇿', code: 'PRG', from: '~280€' },
+    { he: { name: 'בודפשט',  country: 'הונגריה' },        ru: { name: 'Будапешт',      country: 'Венгрия' },        flag: '🇭🇺', code: 'BUD', from: '~270€' },
+    { he: { name: 'לונדון',  country: 'אנגליה' },         ru: { name: 'Лондон',        country: 'Англия' },         flag: '🇬🇧', code: 'LON', from: '~350€' },
+    { he: { name: 'פריז',    country: 'צרפת' },           ru: { name: 'Париж',         country: 'Франция' },        flag: '🇫🇷', code: 'PAR', from: '~330€' },
+    { he: { name: 'אמסטרדם', country: 'הולנד' },          ru: { name: 'Амстердам',     country: 'Нидерланды' },     flag: '🇳🇱', code: 'AMS', from: '~310€' },
+    { he: { name: 'רומא',    country: 'איטליה' },         ru: { name: 'Рим',           country: 'Италия' },         flag: '🇮🇹', code: 'ROM', from: '~290€' },
+    { he: { name: 'דובאי',   country: 'איחוד האמירויות' }, ru: { name: 'Дубай',         country: 'ОАЭ' },           flag: '🇦🇪', code: 'DXB', from: '~320€' },
+    { he: { name: 'בנגקוק',  country: 'תאילנד' },          ru: { name: 'Бангкок',       country: 'Таиланд' },        flag: '🇹🇭', code: 'BKK', from: '~600€' },
+    { he: { name: 'ניו יורק', country: 'ארה״ב' },          ru: { name: 'Нью-Йорк',      country: 'США' },            flag: '🇺🇸', code: 'NYC', from: '~750€' }
+  ];
+
+  function renderDestinations() {
+    const grid = document.getElementById('destGrid');
+    if (!grid) return;
+    grid.innerHTML = popularDestinations.map(d => {
+      const loc = d[currentLang] || d.he;
+      return `
+      <div class="dest-card" data-code="${d.code}" data-name="${loc.name}">
+        <div class="dest-flag">${d.flag}</div>
+        <div class="dest-name">${loc.name}</div>
+        <div class="dest-country">${loc.country}</div>
+        <div class="dest-from">${t('fromPrefix')}${d.from}</div>
+      </div>
+    `;}).join('');
+
+    grid.querySelectorAll('.dest-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.getElementById('to').value = card.dataset.name;
+        document.querySelector('.search-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const toInput = document.getElementById('to');
+        toInput.style.borderColor = 'var(--accent-2)';
+        setTimeout(() => { toInput.style.borderColor = ''; }, 1000);
+      });
+    });
+  }
+
+  // ===== Tabs =====
+  let currentMode = 'search';
+
+  document.querySelectorAll('.mode-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentMode = tab.dataset.mode;
+      updateMode();
+    });
+  });
+
+  function updateMode() {
+    const toField = document.getElementById('toField');
+    const banner = document.getElementById('anywhereBanner');
+    const btnText = document.getElementById('searchBtnText');
+    if (!toField || !banner || !btnText) return;
+
+    if (currentMode === 'anywhere') {
+      toField.classList.add('hidden');
+      banner.classList.remove('hidden');
+      btnText.textContent = t('searchBtnAnywhere');
+    } else {
+      toField.classList.remove('hidden');
+      banner.classList.add('hidden');
+      btnText.textContent = t('searchBtnText');
+    }
+    const enginesResult = document.getElementById('enginesResult');
+    if (enginesResult) enginesResult.classList.remove('show');
+    const livePanel = document.getElementById('livePrices');
+    if (livePanel) livePanel.classList.remove('show');
+  }
+
+  // ===== תאריכי ברירת מחדל =====
+  function setDefaultDates() {
+    const today = new Date();
+    const departure = new Date(today);
+    departure.setDate(today.getDate() + 30);
+    const returnD = new Date(departure);
+    returnD.setDate(departure.getDate() + 7);
+
+    document.getElementById('departure').value = departure.toISOString().split('T')[0];
+    document.getElementById('return').value = returnD.toISOString().split('T')[0];
+
+    const minDate = today.toISOString().split('T')[0];
+    document.getElementById('departure').min = minDate;
+    document.getElementById('return').min = minDate;
+  }
+
+  // ===== עזרי תאריך =====
+  // YYMMDD format לסקייסקאנר
+  function toShortDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    const yy = String(d.getFullYear()).slice(-2);
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return yy + mm + dd;
+  }
+
+  // ===== בניית URL-ים למנועי החיפוש =====
+  function buildSearchURLs() {
+    const from = cityToCode(document.getElementById('from').value);
+    const toRaw = document.getElementById('to').value;
+    const to = cityToCode(toRaw);
+    const departure = document.getElementById('departure').value;
+    const returnDate = document.getElementById('return').value;
+    const passengers = parseInt(document.getElementById('passengers').value, 10);
+    const cabin = document.getElementById('cabin').value;
+    const stops = document.getElementById('stops').value;
+    const tripType = document.getElementById('tripType').value;
+    const isAnywhere = currentMode === 'anywhere';
+
+    if (!from) {
+      alert(t('alertNoOrigin'));
+      return null;
+    }
+    if (!departure) {
+      alert(t('alertNoDeparture'));
+      return null;
+    }
+    if (!isAnywhere && !to) {
+      alert(t('alertNoDest'));
+      return null;
+    }
+
+    const dest = isAnywhere ? 'anywhere' : to;
+
+    // === Kayak URL ===
+    // פורמט: /flights/FROM-TO/DEPART/RETURN/Nadults/cabin?fs=stops=~0
+    let kayakPath = `/flights/${from}-${isAnywhere ? 'anywhere' : to}/${departure}`;
+    if (tripType === 'round' && returnDate && !isAnywhere) {
+      kayakPath += `/${returnDate}`;
+    }
+    if (passengers > 1) kayakPath += `/${passengers}adults`;
+    if (cabin === 'business') kayakPath += '/business';
+    else if (cabin === 'first') kayakPath += '/first';
+    else if (cabin === 'premium') kayakPath += '/premium';
+    let kayakUrl = `https://www.kayak.com${kayakPath}?sort=price_a`;
+    if (stops === '0') kayakUrl += '&fs=stops=~0';
+    else if (stops === '1') kayakUrl += '&fs=stops=-2';
+
+    // === Skyscanner URL ===
+    // פורמט: /transport/flights/FROM/TO/YYMMDD/YYMMDD/?adults=N&cabinclass=...
+    const skyDep = toShortDate(departure);
+    const skyRet = (tripType === 'round' && returnDate) ? toShortDate(returnDate) : '';
+    let skyUrl;
+    if (isAnywhere) {
+      skyUrl = `https://www.skyscanner.com/transport/flights/${from}/everywhere/${skyDep}/`;
+      if (skyRet) skyUrl += `${skyRet}/`;
+    } else {
+      skyUrl = `https://www.skyscanner.com/transport/flights/${from}/${to}/${skyDep}/`;
+      if (skyRet) skyUrl += `${skyRet}/`;
+    }
+    const skyParams = new URLSearchParams();
+    skyParams.set('adults', passengers);
+    skyParams.set('adultsv2', passengers);
+    skyParams.set('cabinclass', cabin === 'premium' ? 'premiumeconomy' : cabin);
+    if (stops === '0') skyParams.set('stops', '!oneStop,!twoPlusStops');
+    skyUrl += '?' + skyParams.toString();
+
+    // === Momondo URL ===
+    // פורמט: /flight-search/FROM-TO/YYYY-MM-DD/YYYY-MM-DD/Nadults
+    let momondoPath = `/flight-search/${from}-${isAnywhere ? 'anywhere' : to}/${departure}`;
+    if (tripType === 'round' && returnDate && !isAnywhere) {
+      momondoPath += `/${returnDate}`;
+    }
+    if (passengers > 1) momondoPath += `/${passengers}adults`;
+    if (cabin === 'business') momondoPath += '/business';
+    else if (cabin === 'first') momondoPath += '/first';
+    else if (cabin === 'premium') momondoPath += '/premium';
+    let momondoUrl = `https://www.momondo.com${momondoPath}?sort=price_a`;
+
+    // === Expedia URL ===
+    // פורמט: ?trip=roundtrip&leg1=from:TLV,to:BCN,departure:2026-06-23TANYT&leg2=...
+    let expediaUrl;
+    if (isAnywhere) {
+      // Expedia לא תומך ב-anywhere נקי, נשלח לעמוד החיפוש הכללי
+      expediaUrl = `https://www.expedia.com/Flights?ftrUcase=t`;
+    } else {
+      const tripParam = tripType === 'round' ? 'roundtrip' : 'oneway';
+      let legs = `leg1=from:${from},to:${to},departure:${departure}TANYT`;
+      if (tripType === 'round' && returnDate) {
+        legs += `&leg2=from:${to},to:${from},departure:${returnDate}TANYT`;
+      }
+      const expCabin = cabin === 'business' ? 'business' :
+                       cabin === 'first' ? 'first' :
+                       cabin === 'premium' ? 'premium' : 'economy';
+      expediaUrl = `https://www.expedia.com/Flights-Search?trip=${tripParam}&${legs}&passengers=children:0,adults:${passengers},seniors:0,infantinlap:Y&options=cabinclass:${expCabin}&mode=search&trip-type=${tripParam}`;
+    }
+
+    // === Trip.com URL ===
+    let tripcomUrl;
+    if (isAnywhere) {
+      tripcomUrl = `https://www.trip.com/flights/showfaresearch?dcity=${from.toLowerCase()}`;
+    } else {
+      const tripcomClass = cabin === 'business' ? 'C' :
+                           cabin === 'first' ? 'F' :
+                           cabin === 'premium' ? 'S' : 'Y';
+      let url = `https://www.trip.com/flights/booking?dcity=${from.toLowerCase()}&acity=${to.toLowerCase()}&ddate=${departure}&class=${tripcomClass}&adult=${passengers}&child=0&infant=0`;
+      if (tripType === 'round' && returnDate) {
+        url += `&rdate=${returnDate}&triptype=rt`;
+      } else {
+        url += `&triptype=ow`;
+      }
+      tripcomUrl = url;
+    }
+
+    return {
+      kayak: kayakUrl,
+      skyscanner: skyUrl,
+      momondo: momondoUrl,
+      expedia: expediaUrl,
+      tripcom: tripcomUrl,
+      summary: { from, to: isAnywhere ? t('anyDestination') : to, departure, returnDate, passengers, isAnywhere }
+    };
+  }
+
+  // ===== לוגיקת הערכת מחירים (ללא Backend) =====
+  const BASE_PRICES_TLV = {
+    'LCA': 110, 'ATH': 160, 'IST': 180, 'NCE': 230,
+    'BCN': 260, 'ROM': 270, 'PRG': 280, 'BUD': 270,
+    'VIE': 290, 'BER': 310, 'AMS': 320, 'MIL': 290,
+    'MAD': 340, 'PAR': 340, 'LON': 360, 'LIS': 380,
+    'JMK': 200, 'JTR': 220, 'RHO': 180, 'CFU': 230,
+    'DXB': 330, 'GYD': 220, 'TBS': 200, 'EVN': 230, 'BUS': 210,
+    'BKK': 620, 'TYO': 850, 'HKG': 780, 'SIN': 720,
+    'DEL': 580, 'BJS': 800, 'BOM': 600, 'GOI': 670,
+    'HKT': 690, 'KUL': 700, 'DPS': 880, 'SGN': 720,
+    'NYC': 780, 'MIA': 850, 'LAX': 950, 'YTO': 820, 'MEX': 980,
+    'BUE': 1100, 'RIO': 1050, 'CPT': 950, 'SYD': 1400,
+    'IBZ': 320, 'PMI': 310, 'MOW': 400
+  };
+
+  const ENGINE_RATIOS = {
+    kayak:      { min: 0.95, max: 1.10, name: 'Kayak',      icon: '🏖️' },
+    skyscanner: { min: 0.92, max: 1.08, name: 'Skyscanner', icon: '🌐' },
+    momondo:    { min: 0.94, max: 1.12, name: 'Momondo',    icon: '✈️' },
+    expedia:    { min: 1.00, max: 1.18, name: 'Expedia',    icon: '🧳' },
+    tripcom:    { min: 0.90, max: 1.06, name: 'Trip.com',   icon: '🌏' }
+  };
+
+  const EUR_TO_ILS = 4.0;
+  const DEFAULT_PRICE = 450;
+
+  function estimatePrices({ from, to, departure, returnDate, passengers, cabin, tripType }) {
+    let basePrice = DEFAULT_PRICE;
+    if (from === 'TLV' && BASE_PRICES_TLV[to]) basePrice = BASE_PRICES_TLV[to];
+    else if (to === 'TLV' && BASE_PRICES_TLV[from]) basePrice = BASE_PRICES_TLV[from];
+    else basePrice = ((BASE_PRICES_TLV[to] || 0) + (BASE_PRICES_TLV[from] || 0)) * 0.85 || DEFAULT_PRICE;
+
+    if (tripType !== 'round') basePrice *= 0.55;
+    const cabinMult = { economy: 1.0, premium: 1.8, business: 3.5, first: 6.0 }[cabin] || 1.0;
+    basePrice *= cabinMult;
+
+    const month = new Date(departure).getMonth() + 1;
+    const seasonal = (month >= 6 && month <= 8) ? 1.25 :
+                     (month === 12) ? 1.30 :
+                     (month === 4 || month === 9) ? 1.10 : 0.92;
+    basePrice *= seasonal;
+
+    const airlines = ['El Al', 'Wizz Air', 'Ryanair', 'Pegasus', 'Turkish Airlines', 'Aegean', 'Lufthansa'];
+    const results = Object.entries(ENGINE_RATIOS).map(([key, conf]) => {
+      const variation = conf.min + Math.random() * (conf.max - conf.min);
+      const priceEUR = Math.round(basePrice * variation * passengers);
+      const priceILS = Math.round(priceEUR * EUR_TO_ILS);
+      return {
+        engine: key,
+        engineName: conf.name,
+        icon: conf.icon,
+        price: priceILS,
+        airline: airlines[Math.floor(Math.random() * airlines.length)],
+        duration: estimateDuration(from, to),
+        transfers: Math.random() < 0.4 ? 0 : (Math.random() < 0.7 ? 1 : 2)
+      };
+    });
+    results.sort((a, b) => a.price - b.price);
+    return results;
+  }
+
+  function estimateDuration(from, to) {
+    const europe = ['LON','PAR','BCN','ROM','ATH','PRG','BUD','VIE','BER','AMS','MIL','MAD','LIS','LCA','IST','NCE'];
+    const asia = ['BKK','TYO','HKG','SIN','DEL','BJS','BOM','DPS','SGN','KUL','HKT','GOI'];
+    const americas = ['NYC','MIA','LAX','YTO','MEX','BUE','RIO'];
+    const h = t('durationH'), m = t('durationM');
+    if (europe.includes(to) || europe.includes(from)) return `${3 + Math.floor(Math.random()*3)}${h} ${Math.floor(Math.random()*60)}${m}`;
+    if (asia.includes(to) || asia.includes(from)) return `${9 + Math.floor(Math.random()*5)}${h} ${Math.floor(Math.random()*60)}${m}`;
+    if (americas.includes(to) || americas.includes(from)) return `${12 + Math.floor(Math.random()*5)}${h} ${Math.floor(Math.random()*60)}${m}`;
+    return `${5 + Math.floor(Math.random()*4)}${h} ${Math.floor(Math.random()*60)}${m}`;
+  }
+
+  function renderUnifiedPrices(results, urls) {
+    const content = document.getElementById('livePricesContent');
+    if (!results.length) {
+      content.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted);">${t('noResults')}</div>`;
+      return;
+    }
+    const cheapest = Math.min(...results.map(r => r.price));
+    const urlMap = {
+      kayak: urls.kayak, skyscanner: urls.skyscanner,
+      momondo: urls.momondo, expedia: urls.expedia, tripcom: urls.tripcom
+    };
+
+    content.innerHTML = results.map(r => {
+      const isCheapest = r.price === cheapest;
+      const link = urlMap[r.engine] || '#';
+      const stopsText = r.transfers === 0 ? t('direct') : `${r.transfers} ${t('transfers')}`;
+      return `
+        <div class="price-row ${isCheapest ? 'cheapest' : ''}">
+          <div class="icon">${r.icon}</div>
+          <div>
+            <div class="name">
+              ${r.engineName}
+              ${isCheapest ? `<span class="cheapest-badge">${t('cheapestBadge')}</span>` : ''}
+            </div>
+            <div class="meta">${r.airline} • ${r.duration} • ${stopsText}</div>
+          </div>
+          <div class="price">₪${r.price.toLocaleString()}</div>
+          <a href="${link}" target="_blank" rel="noopener" class="book-btn">${t('bookBtn')} ${t('bookArrow')}</a>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ===== קריאה ל-Backend לקבלת מחירים =====
+  async function fetchLivePrices(payload, urls) {
+    const livePanel = document.getElementById('livePrices');
+    const content = document.getElementById('livePricesContent');
+    const badge = document.getElementById('liveBadge');
+
+    livePanel.classList.add('show');
+    content.innerHTML = `<div style="text-align:center;padding:40px 20px;color:var(--muted);">
+      <div style="display:inline-block;width:40px;height:40px;border:3px solid rgba(56,189,248,0.2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+      <div style="margin-top:14px;">${t('loadingPrices')}</div>
+    </div>`;
+
+    try {
+      const res = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Search failed');
+
+      // עדכון ה-badge לפי מצב (אמיתי/אומדן)
+      if (data.source === 'real') {
+        badge.textContent = t('liveBadgeReal');
+        badge.classList.remove('estimate');
+      } else {
+        badge.textContent = t('liveBadgeEstimate');
+        badge.classList.add('estimate');
+      }
+      renderUnifiedPrices(data.results, urls);
+    } catch (err) {
+      content.innerHTML = `<div style="text-align:center;padding:30px;color:#ef4444;">❌ ${t('serverError')}: ${err.message}<br/><small style="color:var(--muted);">${t('serverNotRunning')}</small></div>`;
+    }
+  }
+
+  // ===== כפתור חיפוש =====
+  document.getElementById('searchBtn').addEventListener('click', () => {
+    const urls = buildSearchURLs();
+    if (!urls) return;
+
+    // קריאה ל-Backend - מחירים אמיתיים או אומדן ריאליסטי
+    const { summary } = urls;
+    if (!summary.isAnywhere) {
+      fetchLivePrices({
+        from: summary.from,
+        to: summary.to,
+        departure: summary.departure,
+        returnDate: summary.returnDate,
+        passengers: summary.passengers,
+        cabin: document.getElementById('cabin').value,
+        tripType: document.getElementById('tripType').value
+      }, urls);
+    }
+    const subtitle = document.getElementById('resultSubtitle');
+    const arrow = currentLang === 'he' ? '←' : '→';
+    subtitle.innerHTML = `
+      <span class="iata-pill">${summary.from}</span>
+      ${arrow}
+      <span class="iata-pill">${summary.to}</span>
+      • ${summary.departure}${summary.returnDate ? ' → ' + summary.returnDate : ''}
+      • ${summary.passengers} ${t('passengersWord')}
+    `;
+
+    const enginesGrid = document.getElementById('enginesGrid');
+    const engines = [
+      { name: 'Kayak', icon: '🏖️', url: urls.kayak, desc: t('kayakDesc'), primary: true },
+      { name: 'Skyscanner', icon: '🌐', url: urls.skyscanner, desc: t('skyscannerDesc') },
+      { name: 'Momondo', icon: '✈️', url: urls.momondo, desc: t('momondoDesc') },
+      { name: 'Expedia', icon: '🧳', url: urls.expedia, desc: t('expediaDesc') },
+      { name: 'Trip.com', icon: '🌏', url: urls.tripcom, desc: t('tripcomDesc') }
+    ];
+
+    enginesGrid.innerHTML = engines.map(e => `
+      <a href="${e.url}" target="_blank" rel="noopener noreferrer" class="engine-btn ${e.primary ? 'primary' : ''}">
+        <span class="engine-icon">${e.icon}</span>
+        <span class="engine-name">${e.name}</span>
+        <span class="engine-arrow">${arrow}</span>
+      </a>
+    `).join('');
+
+    // הסרת אלמנטים ישנים אם קיימים
+    const existingCompareBtn = document.getElementById('compareAllBtn');
+    if (existingCompareBtn) existingCompareBtn.remove();
+    const existingNote = document.getElementById('infoNoteAuto');
+    if (existingNote) existingNote.remove();
+
+    // הוספת note הסבר מעודכן
+    const note = document.createElement('div');
+    note.id = 'infoNoteAuto';
+    note.className = 'info-note';
+    note.innerHTML = t('manualNote');
+    enginesGrid.after(note);
+
+    const result = document.getElementById('enginesResult');
+    result.classList.add('show');
+    setTimeout(() => {
+      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 100);
+  });
+
+  // ===== הסתרת/הצגת שדה חזרה לפי סוג טיסה =====
+  document.getElementById('tripType').addEventListener('change', (e) => {
+    const returnField = document.getElementById('returnField');
+    if (e.target.value === 'oneway') {
+      returnField.style.opacity = '0.4';
+      document.getElementById('return').disabled = true;
+    } else {
+      returnField.style.opacity = '1';
+      document.getElementById('return').disabled = false;
+    }
+  });
+
+  // ===== Init =====
+  setDefaultDates();
+  renderDestinations();
+  updateMode();
+
+  document.querySelectorAll('.search-card input, .search-card select').forEach(el => {
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('searchBtn').click();
+    });
+  });
+</script>
+</body>
+</html>
